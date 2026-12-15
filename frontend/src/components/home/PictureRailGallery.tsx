@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, Eye, Pause, Play, Sparkles, X } from 'lucide-react'
+import { useResilientImage } from '../../hooks/useResilientImage'
 import { svcEase, svcTransitionFast } from '../../styles/motion'
 import { cn } from '../../utils/cn'
 import { Badge } from '../common'
@@ -85,9 +86,15 @@ function HangingFrame({
   isInteractiveDuplicate = false,
   onSelect,
 }: HangingFrameProps) {
-  const [imageLoaded, setImageLoaded] = useState(false)
-  const [imageFailed, setImageFailed] = useState(false)
   const [isHovered, setIsHovered] = useState(false)
+  const {
+    imgRef,
+    currentSrc,
+    isLoaded: imageLoaded,
+    isFailed: imageFailed,
+    handleLoad,
+    handleError,
+  } = useResilientImage({ src: item.imageSrc })
 
   const hoverTargetRotate = item.initialTiltDeg >= 0 ? -1.4 : 1.4
   const restingScale = item.depthLayer === 'back' ? 0.96 : 1
@@ -201,14 +208,15 @@ function HangingFrame({
                 ASPECT_CLASSES[item.aspect],
               )}
             >
-              {!imageFailed ? (
+              {!imageFailed && currentSrc ? (
                 <img
-                  src={item.imageSrc}
+                  ref={imgRef}
+                  src={currentSrc}
                   alt={isInteractiveDuplicate ? '' : item.imageAlt}
                   draggable={false}
                   loading="eager"
-                  onLoad={() => setImageLoaded(true)}
-                  onError={() => setImageFailed(true)}
+                  onLoad={handleLoad}
+                  onError={handleError}
                   className={cn(
                     'size-full object-cover transition-[transform,opacity] duration-500 ease-[var(--svc-ease-out)] select-none',
                     imageLoaded ? 'opacity-100' : 'opacity-0',

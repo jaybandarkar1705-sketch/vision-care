@@ -4,10 +4,15 @@ import { Check, Eye, Heart, ShoppingBag } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCart, useWishlist } from '../../context'
 import { FRAME_TYPE_LABELS, formatInr, getEffectivePrice } from '../../data/productsData'
+import { useResilientImage } from '../../hooks/useResilientImage'
 import { svcEase } from '../../styles/motion'
 import type { Product } from '../../types/product'
 import { cn } from '../../utils/cn'
-import { getProductCategoryLabel, resolveProductImage } from '../../utils/productAssets'
+import {
+  getFallbackProductImage,
+  getProductCategoryLabel,
+  resolveProductImage,
+} from '../../utils/productAssets'
 import { Badge, Button, Card } from '../common'
 
 export interface ProductCardProps {
@@ -24,13 +29,23 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
   const { isWishlisted, toggleWishlist } = useWishlist()
   const { addToCart } = useCart()
 
-  const [primaryLoaded, setPrimaryLoaded] = useState(false)
-  const [imageFailed, setImageFailed] = useState(false)
   const [justAdded, setJustAdded] = useState(false)
   const addedTimerRef = useRef<number | null>(null)
 
   const wishlisted = isWishlisted(product.id)
   const primaryImage = resolveProductImage(product.images[0], product.slug)
+  const fallbackImage = getFallbackProductImage(product.slug, 0)
+  const {
+    imgRef,
+    currentSrc,
+    isLoaded: primaryLoaded,
+    isFailed: imageFailed,
+    handleLoad,
+    handleError,
+  } = useResilientImage({
+    src: primaryImage,
+    fallbackSrc: fallbackImage,
+  })
   const effectivePrice = getEffectivePrice(product)
   const defaultVariant = product.variants[0] ?? { name: 'Standard', hex: '#101B2D' }
 
@@ -72,13 +87,14 @@ export function ProductCard({ product, onQuickView }: ProductCardProps) {
             className="block size-full focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-teal"
             aria-label={`View ${product.name}`}
           >
-            {!imageFailed && primaryImage ? (
+            {!imageFailed && currentSrc ? (
               <img
-                src={primaryImage}
-                alt={product.alt}
+                ref={imgRef}
+                src={currentSrc}
+                alt={product.alt || product.name}
                 loading="lazy"
-                onLoad={() => setPrimaryLoaded(true)}
-                onError={() => setImageFailed(true)}
+                onLoad={handleLoad}
+                onError={handleError}
                 className={cn(
                   'size-full object-cover transition-[transform,opacity] duration-500 ease-[var(--svc-ease-out)]',
                   primaryLoaded ? 'opacity-100' : 'opacity-0',

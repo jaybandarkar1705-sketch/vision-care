@@ -3,7 +3,11 @@ import { ArrowRight, CheckCircle2, Heart, ShoppingBag, Trash2 } from 'lucide-rea
 import { Link } from 'react-router-dom'
 import { useCart, useWishlist } from '../../context'
 import { FRAME_TYPE_LABELS, formatInr, getEffectivePrice } from '../../data/productsData'
-import { getProductCategoryLabel } from '../../utils/productAssets'
+import {
+  getProductCategoryLabel,
+  handleProductImageError,
+  resolveProductImage,
+} from '../../utils/productAssets'
 import { useCatalogProducts } from '../../hooks/useCatalog'
 import type { Product } from '../../types/product'
 import { cn } from '../../utils/cn'
@@ -158,9 +162,10 @@ export function WishlistGridSection({ compactHeader = false }: WishlistGridSecti
                     aria-label={`View ${product.name}`}
                   >
                     <img
-                      src={product.images[0]}
+                      src={resolveProductImage(product.images[0], product.slug)}
                       alt={product.alt}
                       loading="lazy"
+                      onError={(e) => handleProductImageError(e, product.slug)}
                       className="size-full object-cover transition-transform duration-500 hover:scale-105"
                     />
                   </Link>

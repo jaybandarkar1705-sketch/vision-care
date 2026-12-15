@@ -19,7 +19,11 @@ import {
   calculateCartTotals,
   resolveDetailedCartItems,
 } from '../../utils/cartPricing'
-import { getProductCategoryLabel } from '../../utils/productAssets'
+import {
+  getProductCategoryLabel,
+  handleProductImageError,
+  resolveProductImage,
+} from '../../utils/productAssets'
 import { formatInr } from '../../utils/productPricing'
 
 /**
@@ -179,8 +183,9 @@ export function CartPage() {
                         className="aspect-[4/3] w-full shrink-0 overflow-hidden rounded-[var(--svc-radius-md)] border border-ivory-border bg-ivory sm:w-40"
                       >
                         <img
-                          src={product.images[0]}
+                          src={resolveProductImage(product.images[0], product.slug)}
                           alt={product.alt}
+                          onError={(e) => handleProductImageError(e, product.slug)}
                           className="size-full object-cover transition-transform duration-300 hover:scale-105"
                         />
                       </Link>

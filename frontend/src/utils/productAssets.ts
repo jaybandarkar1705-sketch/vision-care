@@ -29,6 +29,13 @@ import type {
   ProductCollectionTag,
 } from '../types/product'
 import {
+  normalizeAssetSlug,
+  parseAssetImageUri,
+  type ParsedAssetImageUri,
+  resolveAssetReferenceWithMap,
+  resolveFallbackFromMap,
+} from './assetUri.ts'
+import {
   PRODUCT_CATEGORY_LABELS,
   PRODUCT_CATEGORY_PATHS,
   getProductCategoryLabel,
@@ -40,6 +47,8 @@ export {
   PRODUCT_CATEGORY_PATHS,
   getProductCategoryLabel,
   normalizeProductCategory,
+  parseAssetImageUri,
+  type ParsedAssetImageUri,
 }
 
 const CLIENT_DEMO_ASSET_MAP: Record<string, string[]> = {
@@ -58,95 +67,16 @@ const CLIENT_DEMO_ASSET_MAP: Record<string, string[]> = {
 }
 
 const SLUG_IMAGES_MAP = new Map<string, string[]>([
-  ...DEMO_PRODUCTS.map((product) => [product.slug, product.images] as const),
-  ...Object.entries(CLIENT_DEMO_ASSET_MAP),
+  ...DEMO_PRODUCTS.map((product) => [normalizeAssetSlug(product.slug), product.images] as const),
+  ...Object.entries(CLIENT_DEMO_ASSET_MAP).map(
+    ([slug, urls]) => [normalizeAssetSlug(slug), urls] as const,
+  ),
 ])
 
 export const DEFAULT_FALLBACK_IMAGE = DEMO_PRODUCTS[0]?.images[0] ?? ''
-const ASSET_IMAGE_URI_PATTERN = /^asset:\/\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([1-9]\d{0,2})$/
-const RASTER_DATA_URL_PREFIX = /^data:image\/(?:jpeg|jpg|png|webp);base64,/i
-const BASE64_BODY_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/
-
-export interface ParsedAssetImageUri {
-  assetSlug: string
-  imageIndex: number
-}
 
 export function getFallbackProductImage(slug: string, index = 0): string {
-  const safeIndex = Number.isFinite(index) && index >= 0 ? Math.trunc(index) : 0
-  const fallbackSet = SLUG_IMAGES_MAP.get(slug)
-  if (fallbackSet && fallbackSet.length > 0) {
-    return fallbackSet[safeIndex % fallbackSet.length]
-  }
-  return DEFAULT_FALLBACK_IMAGE
-}
-
-function isSafeRenderableImageUrl(trimmed: string): boolean {
-  if (!trimmed || /[\r\n\0]/.test(trimmed)) return false
-
-  if (RASTER_DATA_URL_PREFIX.test(trimmed)) {
-    const commaIdx = trimmed.indexOf(',')
-    const payload = trimmed.slice(commaIdx + 1).replace(/\s+/g, '')
-    return payload.length > 0 && BASE64_BODY_PATTERN.test(payload)
-  }
-
-  if (trimmed.startsWith('/')) {
-    return !trimmed.startsWith('//')
-  }
-
-  try {
-    const parsed = new URL(trimmed)
-    return (
-      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
-      parsed.hostname.length > 0
-    )
-  } catch {
-    return false
-  }
-}
-
-/**
- * Parse canonical `asset://<slug>/<1-based-index>` references into target asset slug and 0-based index.
- */
-export function parseAssetImageUri(entry: string): ParsedAssetImageUri | null {
-  const match = ASSET_IMAGE_URI_PATTERN.exec(entry.trim())
-  if (!match) return null
-  const [, assetSlug, oneBasedIndex] = match
-  const parsed = Number.parseInt(oneBasedIndex, 10)
-  if (!Number.isFinite(parsed) || parsed < 1) return null
-  return {
-    assetSlug,
-    imageIndex: parsed - 1,
-  }
-}
-
-function resolveAssetEntry(entry: unknown, fallbackSlug: string, fallbackIdx: number): string {
-  if (typeof entry !== 'string') {
-    return getFallbackProductImage(fallbackSlug, fallbackIdx)
-  }
-
-  const trimmed = entry.trim()
-  if (!trimmed) {
-    return getFallbackProductImage(fallbackSlug, fallbackIdx)
-  }
-
-  if (trimmed.startsWith('asset://')) {
-    const parsed = parseAssetImageUri(trimmed)
-    if (parsed) {
-      const targetSet = SLUG_IMAGES_MAP.get(parsed.assetSlug) ?? SLUG_IMAGES_MAP.get(fallbackSlug)
-      if (targetSet && targetSet.length > 0) {
-        return targetSet[parsed.imageIndex % targetSet.length]
-      }
-      return DEFAULT_FALLBACK_IMAGE
-    }
-    return getFallbackProductImage(fallbackSlug, fallbackIdx)
-  }
-
-  if (isSafeRenderableImageUrl(trimmed)) {
-    return trimmed
-  }
-
-  return getFallbackProductImage(fallbackSlug, fallbackIdx)
+  return resolveFallbackFromMap(slug, index, SLUG_IMAGES_MAP, DEFAULT_FALLBACK_IMAGE)
 }
 
 /**
@@ -155,10 +85,15 @@ function resolveAssetEntry(entry: unknown, fallbackSlug: string, fallbackIdx: nu
  */
 export function resolveProductImages(images: string[], slug: string): string[] {
   if (!Array.isArray(images) || images.length === 0) {
-    return SLUG_IMAGES_MAP.get(slug) ?? (DEFAULT_FALLBACK_IMAGE ? [DEFAULT_FALLBACK_IMAGE] : [])
+    return (
+      SLUG_IMAGES_MAP.get(normalizeAssetSlug(slug)) ??
+      (DEFAULT_FALLBACK_IMAGE ? [DEFAULT_FALLBACK_IMAGE] : [])
+    )
   }
 
-  return images.map((entry, idx) => resolveAssetEntry(entry, slug, idx))
+  return images.map((entry, idx) =>
+    resolveAssetReferenceWithMap(entry, slug, idx, SLUG_IMAGES_MAP, DEFAULT_FALLBACK_IMAGE),
+  )
 }
 
 /**
@@ -175,14 +110,16 @@ export function resolveProductImage(image: string | null | undefined, slug: stri
 export function handleProductImageError(
   event: SyntheticEvent<HTMLImageElement>,
   slug: string,
-): void {
+): boolean {
   const img = event.currentTarget
-  if (img.dataset.svcFallbackApplied === '1') return
+  if (img.dataset.svcFallbackApplied === '1') return false
   const fallback = getFallbackProductImage(slug, 0)
   img.dataset.svcFallbackApplied = '1'
   if (fallback && img.src !== fallback) {
     img.src = fallback
+    return true
   }
+  return false
 }
 
 const KNOWN_FRAME_TYPES = new Set<FrameType>([

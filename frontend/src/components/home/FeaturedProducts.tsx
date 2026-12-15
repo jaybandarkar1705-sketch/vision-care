@@ -4,6 +4,7 @@ import { Check, Eye, Heart, ShoppingBag, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCart, useWishlist } from '../../context'
 import { useCatalogProducts } from '../../hooks/useCatalog'
+import { useResilientImage } from '../../hooks/useResilientImage'
 import { fadeUpVariants, staggerContainerVariants } from '../../styles/motion'
 import type { Product } from '../../types/product'
 import { cn } from '../../utils/cn'
@@ -11,7 +12,11 @@ import {
   FEATURED_RATING_BY_SLUG,
   selectFeaturedShowcaseProducts,
 } from '../../utils/featuredShowcase'
-import { getProductCategoryLabel, resolveProductImage } from '../../utils/productAssets'
+import {
+  getFallbackProductImage,
+  getProductCategoryLabel,
+  resolveProductImage,
+} from '../../utils/productAssets'
 import { formatInr, getEffectivePrice } from '../../utils/productPricing'
 import { Badge, Button, Card } from '../common'
 import { Container, Section } from '../layout'
@@ -25,8 +30,6 @@ function ProductShowcaseCard({ product, onActionNotice }: ProductCardProps) {
   const { addToCart } = useCart()
   const { isWishlisted, toggleWishlist } = useWishlist()
 
-  const [loaded, setLoaded] = useState(false)
-  const [failed, setFailed] = useState(false)
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0)
   const [justAdded, setJustAdded] = useState(false)
   const addedTimerRef = useRef<number | null>(null)
@@ -41,6 +44,18 @@ function ProductShowcaseCard({ product, onActionNotice }: ProductCardProps) {
 
   const wishlisted = isWishlisted(product.id)
   const primaryImage = resolveProductImage(product.images[0], product.slug)
+  const fallbackImage = getFallbackProductImage(product.slug, 0)
+  const {
+    imgRef,
+    currentSrc,
+    isLoaded: loaded,
+    isFailed: failed,
+    handleLoad,
+    handleError,
+  } = useResilientImage({
+    src: primaryImage,
+    fallbackSrc: fallbackImage,
+  })
   const effectivePrice = getEffectivePrice(product)
   const activeVariant =
     product.variants[selectedVariantIdx] ??
@@ -99,13 +114,14 @@ function ProductShowcaseCard({ product, onActionNotice }: ProductCardProps) {
           to={`/products/${product.slug}`}
           className="block size-full focus-visible:outline-2 focus-visible:outline-teal"
         >
-          {!failed ? (
+          {!failed && currentSrc ? (
             <img
-              src={primaryImage}
+              ref={imgRef}
+              src={currentSrc}
               alt={product.alt || product.name}
               loading="lazy"
-              onLoad={() => setLoaded(true)}
-              onError={() => setFailed(true)}
+              onLoad={handleLoad}
+              onError={handleError}
               className={cn(
                 'size-full object-cover transition-[transform,opacity] duration-500 ease-[var(--svc-ease-out)] group-hover:scale-105',
                 loaded ? 'opacity-100' : 'opacity-0',

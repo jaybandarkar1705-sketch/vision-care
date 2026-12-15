@@ -2,6 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { Product } from '../src/types/product.ts'
 import {
+  EXPECTED_CATALOG_ASSET_SLUGS,
+  isSafeRenderableImageUrl,
+  parseAssetImageUri,
+  resolveAssetReferenceWithMap,
+} from '../src/utils/assetUri.ts'
+import {
   PRODUCT_CATEGORY_LABELS,
   PRODUCT_CATEGORY_PATHS,
   getProductCategoryLabel,
@@ -133,4 +139,64 @@ test('filterAndSortProducts isolates Premium Glasses, price bands, and sorting',
 test('pricing formatter formats INR cleanly for demo catalog items', () => {
   assert.equal(getEffectivePrice(SAMPLE_CATALOG[2]), 4999)
   assert.equal(formatInr(5999), '₹5,999')
+})
+
+test('parseAssetImageUri and resolver map all sunglasses and catalog asset URIs cleanly', () => {
+  assert.deepEqual(parseAssetImageUri('asset://aviator-pro/1'), {
+    assetSlug: 'aviator-pro',
+    imageIndex: 0,
+  })
+  assert.deepEqual(parseAssetImageUri('asset://Urban-Shades/2'), {
+    assetSlug: 'urban-shades',
+    imageIndex: 1,
+  })
+  assert.equal(parseAssetImageUri('asset://../secret/1'), null)
+  assert.equal(parseAssetImageUri('asset://sport-edge/0'), null)
+
+  assert.equal(isSafeRenderableImageUrl('/assets/prod-aviator-pro.jpg'), true)
+  assert.equal(isSafeRenderableImageUrl('https://cdn.example.com/frame.jpg'), true)
+  assert.equal(isSafeRenderableImageUrl('javascript:alert(1)'), false)
+  assert.equal(isSafeRenderableImageUrl('data:image/svg+xml,<svg/>'), false)
+  assert.equal(isSafeRenderableImageUrl('//evil.example/img.jpg'), false)
+
+  const mockSlugMap = new Map<string, readonly string[]>(
+    EXPECTED_CATALOG_ASSET_SLUGS.map((slug) => [
+      slug,
+      [`/assets/${slug}-1.jpg`, `/assets/${slug}-2.jpg`],
+    ]),
+  )
+
+  for (const slug of EXPECTED_CATALOG_ASSET_SLUGS) {
+    assert.equal(
+      resolveAssetReferenceWithMap(
+        `asset://${slug}/1`,
+        slug,
+        0,
+        mockSlugMap,
+        '/assets/fallback.jpg',
+      ),
+      `/assets/${slug}-1.jpg`,
+    )
+    assert.equal(
+      resolveAssetReferenceWithMap(
+        `asset://${slug.toUpperCase()}/2`,
+        slug,
+        1,
+        mockSlugMap,
+        '/assets/fallback.jpg',
+      ),
+      `/assets/${slug}-2.jpg`,
+    )
+  }
+
+  assert.equal(
+    resolveAssetReferenceWithMap(
+      'javascript:alert(1)',
+      'Sport-Edge',
+      0,
+      mockSlugMap,
+      '/assets/fallback.jpg',
+    ),
+    '/assets/sport-edge-1.jpg',
+  )
 })

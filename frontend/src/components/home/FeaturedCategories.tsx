@@ -1,8 +1,8 @@
-import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ArrowRight, Glasses } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { FEATURED_CATEGORIES } from '../../data/homepageData'
+import { useResilientImage } from '../../hooks/useResilientImage'
 import { fadeUpVariants, staggerContainerVariants } from '../../styles/motion'
 import { cn } from '../../utils/cn'
 import { Badge, Button, Card } from '../common'
@@ -15,18 +15,25 @@ interface CategoryCardImageProps {
 }
 
 function CategoryCardImage({ src, alt, label }: CategoryCardImageProps) {
-  const [loaded, setLoaded] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const {
+    imgRef,
+    currentSrc,
+    isLoaded: loaded,
+    isFailed: failed,
+    handleLoad,
+    handleError,
+  } = useResilientImage({ src })
 
   return (
     <div className="relative aspect-[4/3] w-full overflow-hidden bg-ivory-muted">
-      {!failed ? (
+      {!failed && currentSrc ? (
         <img
-          src={src}
+          ref={imgRef}
+          src={currentSrc}
           alt={alt}
-          loading="lazy"
-          onLoad={() => setLoaded(true)}
-          onError={() => setFailed(true)}
+          loading="eager"
+          onLoad={handleLoad}
+          onError={handleError}
           className={cn(
             'size-full object-cover transition-[transform,opacity] duration-500 ease-[var(--svc-ease-out)] group-hover:scale-105',
             loaded ? 'opacity-100' : 'opacity-0',
