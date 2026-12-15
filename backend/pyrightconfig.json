@@ -1,0 +1,11 @@
+{
+  "include": [
+    "app",
+    "scripts",
+    "tests",
+    "run.py"
+  ],
+  "venvPath": ".",
+  "venv": "venv",
+  "pythonVersion": "3.11"
+}

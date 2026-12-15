@@ -1,0 +1,124 @@
+/* ==========================================================================
+   Sakharkar Vision Care — Core Design System Tokens
+   Exact Brand Palette:
+     Deep Navy:  #101B2D
+     Ivory:      #F7F5F0
+     Teal:       #2D8C87
+     Muted Gold: #C6A46A
+     Charcoal:   #242B33
+   ========================================================================== */
+
+:root {
+  /* 1. Brand Core Palette */
+  --svc-navy: #101B2D;
+  --svc-ivory: #F7F5F0;
+  --svc-teal: #2D8C87;
+  --svc-gold: #C6A46A;
+  --svc-charcoal: #242B33;
+
+  /* 2. Derived Brand Shades & Semantic Surfaces */
+  --svc-navy-elevated: #17263D;
+  --svc-navy-deep: #0A121F;
+  --svc-ivory-pure: #FCFBF8;
+  --svc-ivory-muted: #EDE9DF;
+  --svc-ivory-border: #DDD7CA;
+  --svc-teal-hover: #24736F;
+  --svc-teal-active: #1D5E5B;
+  --svc-teal-soft: rgba(45, 140, 135, 0.11);
+  --svc-gold-hover: #B59256;
+  --svc-gold-soft: rgba(198, 164, 106, 0.14);
+  --svc-charcoal-muted: #505862;
+  --svc-charcoal-soft: rgba(36, 43, 51, 0.08);
+  --svc-danger: #9B2C2C;
+  --svc-danger-soft: rgba(155, 44, 44, 0.1);
+
+  /* Semantic Assignments */
+  --svc-bg-page: var(--svc-ivory);
+  --svc-bg-surface: var(--svc-ivory-pure);
+  --svc-bg-subtle: var(--svc-ivory-muted);
+  --svc-bg-dark: var(--svc-navy);
+  --svc-text-primary: var(--svc-charcoal);
+  --svc-text-heading: var(--svc-navy);
+  --svc-text-secondary: var(--svc-charcoal-muted);
+  --svc-text-inverse: var(--svc-ivory);
+  --svc-border-default: var(--svc-ivory-border);
+  --svc-border-strong: rgba(16, 27, 45, 0.22);
+
+  /* Glassmorphism Foundations (brand-aligned) */
+  --svc-glass-light-bg: rgba(247, 245, 240, 0.72);
+  --svc-glass-light-border: rgba(198, 164, 106, 0.35);
+  --svc-glass-dark-bg: rgba(16, 27, 45, 0.68);
+  --svc-glass-dark-border: rgba(247, 245, 240, 0.18);
+  --svc-glass-blur: 18px;
+
+  /* 3. Typography System */
+  --svc-font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --svc-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --svc-font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --svc-text-xs: 0.75rem;      /* 12px */
+  --svc-text-sm: 0.875rem;     /* 14px */
+  --svc-text-base: 1rem;       /* 16px */
+  --svc-text-lg: 1.125rem;     /* 18px */
+  --svc-text-xl: 1.3125rem;    /* 21px */
+  --svc-text-2xl: 1.625rem;    /* 26px */
+  --svc-text-3xl: 2.125rem;    /* 34px */
+  --svc-text-4xl: clamp(2.25rem, 4vw, 3.25rem);
+  --svc-text-hero: clamp(2.75rem, 5.5vw, 4.5rem);
+
+  --svc-leading-tight: 1.12;
+  --svc-leading-snug: 1.3;
+  --svc-leading-normal: 1.6;
+  --svc-leading-relaxed: 1.75;
+
+  --svc-tracking-tight: -0.02em;
+  --svc-tracking-normal: 0em;
+  --svc-tracking-wide: 0.08em;
+  --svc-tracking-widest: 0.16em;
+
+  /* 4. Spacing & Layout Scale */
+  --svc-space-1: 0.25rem;   /* 4px */
+  --svc-space-2: 0.5rem;    /* 8px */
+  --svc-space-3: 0.75rem;   /* 12px */
+  --svc-space-4: 1rem;      /* 16px */
+  --svc-space-5: 1.25rem;   /* 20px */
+  --svc-space-6: 1.5rem;    /* 24px */
+  --svc-space-8: 2rem;      /* 32px */
+  --svc-space-10: 2.5rem;   /* 40px */
+  --svc-space-12: 3rem;     /* 48px */
+  --svc-space-16: 4rem;     /* 64px */
+  --svc-space-20: 5rem;     /* 80px */
+  --svc-space-24: 6rem;     /* 96px */
+
+  --svc-container-narrow: 960px;
+  --svc-container-max: 1280px;
+  --svc-container-wide: 1440px;
+  --svc-gutter: clamp(1rem, 3vw, 2.5rem);
+
+  /* 5. Elevation, Radii & Layers */
+  --svc-radius-xs: 0.25rem;   /* 4px */
+  --svc-radius-sm: 0.5rem;    /* 8px */
+  --svc-radius-md: 0.75rem;   /* 12px */
+  --svc-radius-lg: 1rem;      /* 16px */
+  --svc-radius-xl: 1.5rem;    /* 24px */
+  --svc-radius-pill: 9999px;
+
+  --svc-shadow-xs: 0 1px 2px rgba(16, 27, 45, 0.05);
+  --svc-shadow-sm: 0 4px 12px rgba(16, 27, 45, 0.06);
+  --svc-shadow-md: 0 10px 28px rgba(16, 27, 45, 0.09);
+  --svc-shadow-lg: 0 20px 44px rgba(16, 27, 45, 0.14);
+  --svc-shadow-gold: 0 8px 24px rgba(198, 164, 106, 0.18);
+
+  --svc-z-base: 1;
+  --svc-z-sticky: 20;
+  --svc-z-dropdown: 30;
+  --svc-z-drawer: 40;
+  --svc-z-modal: 50;
+
+  /* 6. Motion & Transitions */
+  --svc-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --svc-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --svc-duration-fast: 160ms;
+  --svc-duration-base: 260ms;
+  --svc-duration-slow: 450ms;
+}

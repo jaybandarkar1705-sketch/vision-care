@@ -1,0 +1,6 @@
+export { AccountAddressesPage } from './AccountAddressesPage'
+export { AccountOrderDetailsPage } from './AccountOrderDetailsPage'
+export { AccountOrdersPage } from './AccountOrdersPage'
+export { AccountOverviewPage } from './AccountOverviewPage'
+export { AccountProfilePage } from './AccountProfilePage'
+export { AccountWishlistPage } from './AccountWishlistPage'

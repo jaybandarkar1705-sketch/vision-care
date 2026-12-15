@@ -1,0 +1,7 @@
+export { AdminCustomersPage } from './AdminCustomersPage'
+export { AdminDashboardPage } from './AdminDashboardPage'
+export { AdminInventoryPage } from './AdminInventoryPage'
+export { AdminLoginPage } from './AdminLoginPage'
+export { AdminOrdersPage } from './AdminOrdersPage'
+export { AdminProductsPage } from './AdminProductsPage'
+export { AdminSettingsPage } from './AdminSettingsPage'
