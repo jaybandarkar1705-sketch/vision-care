@@ -31,7 +31,8 @@ build/
 *.sqlite3
 *.mdb
 *.ldf
-data/
+/data/
+/backend/data/
 
 # Frontend dependencies & builds
 frontend/node_modules/
