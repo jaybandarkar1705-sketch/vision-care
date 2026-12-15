@@ -52,6 +52,15 @@ def _parse_float(raw: str | None, default: float) -> float:
         return default
 
 
+def _default_cookie_secure() -> bool | None:
+    return _parse_optional_bool(os.getenv("COOKIE_SECURE"))
+
+
+def _default_cookie_samesite() -> str | None:
+    raw = (os.getenv("COOKIE_SAMESITE") or "").strip()
+    return raw or None
+
+
 DEFAULT_DEV_ORIGIN = "http://localhost:5173"
 
 
@@ -128,12 +137,8 @@ class BaseConfig:
         default_factory=lambda: _parse_int(os.getenv("RESET_TOKEN_EXPIRY"), 1800)
     )
 
-    COOKIE_SECURE: bool = field(
-        default_factory=lambda: _parse_bool(os.getenv("COOKIE_SECURE"), False)
-    )
-    COOKIE_SAMESITE: str = field(
-        default_factory=lambda: os.getenv("COOKIE_SAMESITE", "Lax") or "Lax"
-    )
+    COOKIE_SECURE: bool | None = field(default_factory=_default_cookie_secure)
+    COOKIE_SAMESITE: str | None = field(default_factory=_default_cookie_samesite)
     COOKIE_DOMAIN: str | None = field(
         default_factory=lambda: os.getenv("COOKIE_DOMAIN") or None
     )
@@ -198,6 +203,7 @@ class BaseConfig:
 
     def __post_init__(self) -> None:
         env_norm = (self.FLASK_ENV or "development").strip().lower()
+        is_prod_runtime = env_norm == "production" and not self.TESTING
         if env_norm == "production":
             self.ALLOW_HTTP_IMAGE_URLS = False
             self.RATELIMIT_SWALLOW_ERRORS = False
@@ -209,6 +215,29 @@ class BaseConfig:
             self.CORS_ORIGINS,
             include_dev_localhost=(env_norm == "development" and not self.TESTING),
         )
+        has_https_cors = any(urlsplit(origin).scheme == "https" for origin in self.CORS_ORIGINS)
+
+        if self.COOKIE_SAMESITE is None:
+            self.COOKIE_SAMESITE = "None" if (is_prod_runtime and has_https_cors) else "Lax"
+        else:
+            samesite_norm = str(self.COOKIE_SAMESITE).strip().lower()
+            samesite_map = {"lax": "Lax", "strict": "Strict", "none": "None"}
+            if samesite_norm not in samesite_map:
+                raise RuntimeError(
+                    f'Invalid COOKIE_SAMESITE "{self.COOKIE_SAMESITE}". Expected Lax, Strict, or None.'
+                )
+            self.COOKIE_SAMESITE = samesite_map[samesite_norm]
+
+        if self.COOKIE_SECURE is None:
+            self.COOKIE_SECURE = bool(is_prod_runtime or self.COOKIE_SAMESITE == "None")
+        else:
+            self.COOKIE_SECURE = bool(self.COOKIE_SECURE)
+
+        if (is_prod_runtime and has_https_cors) or (
+            not self.TESTING and self.COOKIE_SAMESITE == "None"
+        ):
+            # Cross-origin HTTPS cookies and SameSite=None always require Secure=True in browsers.
+            self.COOKIE_SECURE = True
 
 
 @dataclass

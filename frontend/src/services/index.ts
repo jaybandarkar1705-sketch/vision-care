@@ -9,6 +9,7 @@ export {
   requestPasswordReset,
   resetPassword,
   toCustomerProfile,
+  verifyPersistedSession,
 } from './authApi'
 export type { ApiUser, AuthResponse } from './authApi'
 export { fetchAdminProductsApi, fetchProductByIdOrSlug, fetchProducts } from './productsApi'

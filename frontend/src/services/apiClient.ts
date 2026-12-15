@@ -50,12 +50,22 @@ function isLoopbackHostname(hostname: string): boolean {
   return norm === 'localhost' || norm === '127.0.0.1' || norm === '[::1]'
 }
 
+const VERCEL_PROXIED_API_ORIGIN = 'https://vision-care-api.onrender.com'
+
+function isVercelHostedHostname(hostname: string): boolean {
+  const norm = hostname.trim().toLowerCase()
+  return norm.endsWith('.vercel.app') && norm.length > '.vercel.app'.length
+}
+
 /**
  * Resolve the effective base URL for `fetch()`.
- * In Vite development, when the frontend page and `VITE_API_BASE_URL` sit on different loopback
- * hostnames (e.g. `localhost:5173` vs `127.0.0.1:5000`), browsers treat them as cross-site and
- * block `SameSite=Lax` cookies on XHR/fetch. Using relative `/api/...` routes requests cleanly
- * through Vite's same-origin dev proxy so HttpOnly SameSite=Lax cookies are stored and sent.
+ * 1. In Vite development, when the frontend page and `VITE_API_BASE_URL` sit on different loopback
+ *    hostnames (e.g. `localhost:5173` vs `127.0.0.1:5000`), browsers treat them as cross-site and
+ *    block `SameSite=Lax` cookies on XHR/fetch. Returning `""` routes requests through Vite's
+ *    same-origin dev proxy so HttpOnly cookies remain first-party.
+ * 2. On Vercel deployments (`*.vercel.app`) targeting the hosted Render API, returning `""` routes
+ *    through Vercel's same-origin `/api/*` proxy rewrite in `vercel.json` so HttpOnly auth cookies
+ *    are stored and sent as first-party cookies without third-party cookie blocking.
  */
 export function resolveEffectiveApiBaseUrl(
   configuredBaseUrl: string,
@@ -66,11 +76,21 @@ export function resolveEffectiveApiBaseUrl(
 
   const env = (import.meta as unknown as { env?: { DEV?: boolean } }).env
   const isDev = opts?.isDev ?? Boolean(env?.DEV)
-  if (!isDev) return normalized
-
   const currentHost =
     opts?.currentHostname ??
     (typeof window !== 'undefined' ? window.location.hostname : '')
+
+  if (!isDev) {
+    if (
+      currentHost &&
+      isVercelHostedHostname(currentHost) &&
+      normalized.toLowerCase() === VERCEL_PROXIED_API_ORIGIN
+    ) {
+      return ''
+    }
+    return normalized
+  }
+
   if (!currentHost || !isLoopbackHostname(currentHost)) return normalized
 
   try {

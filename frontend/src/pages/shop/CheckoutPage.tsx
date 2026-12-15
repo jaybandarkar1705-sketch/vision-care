@@ -427,10 +427,21 @@ export function CheckoutPage() {
                   {formBannerError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-3 rounded-[var(--svc-radius-md)] border border-danger/40 bg-[var(--svc-danger-soft)] p-4 text-sm text-danger"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--svc-radius-md)] border border-danger/40 bg-[var(--svc-danger-soft)] p-4 text-sm text-danger"
                     >
-                      <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      <span>{formBannerError}</span>
+                      <div className="flex items-start gap-3">
+                        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <span>{formBannerError}</span>
+                      </div>
+                      {mustSignInFirst && (
+                        <Link
+                          to="/login"
+                          state={{ from: '/checkout' }}
+                          className="inline-flex min-h-9 shrink-0 items-center rounded-[var(--svc-radius-md)] bg-navy px-3.5 text-xs font-semibold text-ivory transition-colors hover:bg-teal"
+                        >
+                          Sign In Again
+                        </Link>
+                      )}
                     </div>
                   )}
 
@@ -824,12 +835,18 @@ export function CheckoutPage() {
                             ? isSubmitting
                               ? 'Recording Order...'
                               : 'Place Order (Pending Payment)'
-                            : 'Generate Demo Order Summary'}
+                            : checkingSession
+                              ? 'Verifying Session...'
+                              : mustSignInFirst
+                                ? 'Sign In Required to Place Order'
+                                : 'Generate Demo Order Summary'}
                         </Button>
                         <p className="text-center text-[11px] leading-relaxed text-charcoal-muted">
                           {canSubmitLiveOrder
                             ? 'Order totals and inventory are verified atomically on the Flask backend; online payment verification requires payment gateway setup.'
-                            : 'Demo checkout preview only — no real payment or live order will be created.'}
+                            : mustSignInFirst
+                              ? 'Please sign in with your Sakharkar Vision Care customer account above to place a live order.'
+                              : 'Demo checkout preview only — no real payment or live order will be created.'}
                         </p>
                       </>
                     }

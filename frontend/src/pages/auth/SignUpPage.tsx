@@ -10,7 +10,12 @@ import {
 import type { AuthNotice } from '../../components/auth'
 import { Button, Input } from '../../components/common'
 import { useAccount } from '../../context'
-import { ApiClientError, isBackendConfigured, registerCustomer } from '../../services'
+import {
+  ApiClientError,
+  isBackendConfigured,
+  registerCustomer,
+  verifyPersistedSession,
+} from '../../services'
 import {
   validateConfirmPassword,
   validateEmail,
@@ -84,14 +89,15 @@ export function SignUpPage() {
     if (isBackendConfigured()) {
       setIsSubmitting(true)
       try {
-        const res = await registerCustomer({
+        await registerCustomer({
           fullName: fullName.trim(),
           email: email.trim(),
           phone: phone.trim(),
           password,
           confirmPassword,
         })
-        establishBackendSession(res.user)
+        const verifiedUser = await verifyPersistedSession()
+        establishBackendSession(verifiedUser)
         navigate('/account', { replace: true })
       } catch (err) {
         if (err instanceof ApiClientError) {

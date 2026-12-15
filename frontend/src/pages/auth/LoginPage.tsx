@@ -10,7 +10,12 @@ import {
 import type { AuthNotice } from '../../components/auth'
 import { Button, Input } from '../../components/common'
 import { useAccount } from '../../context'
-import { ApiClientError, isBackendConfigured, loginCustomer } from '../../services'
+import {
+  ApiClientError,
+  isBackendConfigured,
+  loginCustomer,
+  verifyPersistedSession,
+} from '../../services'
 import { svcEase } from '../../styles/motion'
 import { validateEmail, validateLoginPassword } from '../../utils/authValidation'
 
@@ -60,12 +65,20 @@ export function LoginPage() {
   const [errors, setErrors] = useState<LoginErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [notice, setNotice] = useState<AuthNotice | null>(() => {
+    if (routeState?.from === '/checkout' && isBackendConfigured()) {
+      return {
+        tone: 'info',
+        title: 'Sign In Required for Checkout',
+        message: 'Sign in with your Sakharkar Vision Care customer account to place your order.',
+      }
+    }
     if (routeState?.from) {
       return {
         tone: 'info',
         title: 'Protected Customer Account',
-        message:
-          'Sign in requires Stage 8 backend authentication. Use Demo Mode below to preview Customer Account pages without creating a server session.',
+        message: isBackendConfigured()
+          ? 'Please sign in with your Sakharkar Vision Care account to continue.'
+          : 'Sign in requires Stage 8 backend authentication. Use Demo Mode below to preview Customer Account pages without creating a server session.',
       }
     }
     if (routeState?.demoLoggedOut) {
@@ -131,11 +144,12 @@ export function LoginPage() {
     if (isBackendConfigured()) {
       setIsSubmitting(true)
       try {
-        const res = await loginCustomer({
+        await loginCustomer({
           email: email.trim(),
           password,
         })
-        establishBackendSession(res.user)
+        const verifiedUser = await verifyPersistedSession()
+        establishBackendSession(verifiedUser)
         navigate(redirectTarget, { replace: true })
       } catch (err) {
         if (err instanceof ApiClientError) {

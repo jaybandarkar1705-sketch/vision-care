@@ -1,5 +1,5 @@
 import type { CustomerProfile } from '../types/account'
-import { apiRequest } from './apiClient.ts'
+import { ApiClientError, apiRequest } from './apiClient.ts'
 
 export interface ApiUser {
   id: string
@@ -69,6 +69,26 @@ export function fetchCurrentSession() {
   return apiRequest<{ success: boolean; user: ApiUser }>('/api/auth/me', {
     method: 'GET',
   })
+}
+
+/**
+ * Confirm that the browser stored and returned the HttpOnly session cookie after
+ * login/registration so checkout and account requests never proceed with a missing cookie.
+ */
+export async function verifyPersistedSession(): Promise<ApiUser> {
+  try {
+    const res = await fetchCurrentSession()
+    return res.user
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 401) {
+      throw new ApiClientError(
+        401,
+        'SESSION_COOKIE_BLOCKED',
+        'Sign-in succeeded, but your browser did not retain the session cookie. Enable cookies for this site and sign in again.',
+      )
+    }
+    throw err
+  }
 }
 
 export function requestPasswordReset(email: string) {

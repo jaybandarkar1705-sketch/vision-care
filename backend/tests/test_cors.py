@@ -304,3 +304,112 @@ def test_cookie_attributes_and_place_order_requires_cookie_and_csrf(app, client)
     assert ok_order.headers.get("Access-Control-Allow-Origin") == DEV_ORIGIN
     assert ok_order.headers.get("Access-Control-Allow-Credentials") == "true"
     assert ok_order.get_json()["order"]["pricing"]["finalTotalInr"] == 3839
+
+
+def test_production_https_cors_defaults_cookies_to_secure_samesite_none_for_checkout(
+    monkeypatch, test_db
+):
+    from unittest.mock import patch
+
+    monkeypatch.delenv("COOKIE_SECURE", raising=False)
+    monkeypatch.delenv("COOKIE_SAMESITE", raising=False)
+
+    vercel_origin = "https://vision-care-beige.vercel.app"
+    prod_cfg = app_config.BaseConfig(
+        FLASK_ENV="production",
+        SECRET_KEY="p" * 48,
+        JWT_SECRET_KEY="j" * 48,
+        MONGODB_URI="mongodb://127.0.0.1:27017/dummy",
+        CORS_ORIGINS=[vercel_origin],
+        RATELIMIT_ENABLED=False,
+    )
+    assert prod_cfg.COOKIE_SECURE is True
+    assert prod_cfg.COOKIE_SAMESITE == "None"
+
+    with patch("app.load_dotenv"):
+        prod_app = create_app(prod_cfg, db_override=test_db)
+
+    product = create_sample_product(prod_app, slug="prod-checkout-frame", price_inr=3690, stock_count=5)
+    client = prod_app.test_client()
+
+    reg = client.post(
+        "/api/auth/register",
+        base_url="https://vision-care-api.onrender.com",
+        json={
+            "fullName": "Production Buyer",
+            "email": "prod.buyer@example.com",
+            "phone": "+91 98200 11223",
+            "password": "Vision@2026!",
+            "confirmPassword": "Vision@2026!",
+        },
+        headers={**CSRF_HEADERS, "Origin": vercel_origin},
+    )
+    assert reg.status_code == 201
+
+    set_cookies = reg.headers.getlist("Set-Cookie")
+    access_cookie = next((c for c in set_cookies if c.startswith("svc_access_token=")), "")
+    refresh_cookie = next((c for c in set_cookies if c.startswith("svc_refresh_token=")), "")
+    assert "HttpOnly" in access_cookie
+    assert "Secure" in access_cookie
+    assert "SameSite=None" in access_cookie
+    assert "HttpOnly" in refresh_cookie
+    assert "Secure" in refresh_cookie
+    assert "SameSite=None" in refresh_cookie
+
+    me_res = client.get(
+        "/api/auth/me",
+        base_url="https://vision-care-api.onrender.com",
+        headers={"Origin": vercel_origin, "X-Requested-With": "XMLHttpRequest"},
+    )
+    assert me_res.status_code == 200
+    assert me_res.get_json()["user"]["email"] == "prod.buyer@example.com"
+
+    # Simulate HTTPS cross-origin browser requests carrying Secure cookies cleanly.
+    ok_order = client.post(
+        "/api/orders",
+        base_url="https://vision-care-api.onrender.com",
+        json={
+            "items": [
+                {
+                    "productId": product["id"],
+                    "variantName": "Deep Navy",
+                    "variantHex": "#101B2D",
+                    "quantity": 1,
+                }
+            ],
+            "shippingAddress": {
+                "houseFlat": "42 Oak Residency",
+                "streetArea": "MG Road",
+                "city": "Pune",
+                "state": "Maharashtra",
+                "pincode": "411001",
+            },
+            "paymentMethod": "cod",
+        },
+        headers={
+            **CSRF_HEADERS,
+            "Origin": vercel_origin,
+            "Idempotency-Key": "prod-cross-site-idem-1",
+        },
+    )
+    assert ok_order.status_code == 201
+    assert ok_order.headers.get("Access-Control-Allow-Origin") == vercel_origin
+    assert ok_order.headers.get("Access-Control-Allow-Credentials") == "true"
+
+
+def test_production_config_rejects_invalid_samesite_and_enforces_secure_for_none():
+    with pytest.raises(RuntimeError, match="COOKIE_SAMESITE"):
+        app_config.BaseConfig(COOKIE_SAMESITE="invalid")
+
+    cfg = app_config.BaseConfig(
+        FLASK_ENV="production",
+        SECRET_KEY="p" * 48,
+        JWT_SECRET_KEY="j" * 48,
+        MONGODB_URI="mongodb://127.0.0.1:27017/dummy",
+        CORS_ORIGINS=["https://vision-care-beige.vercel.app"],
+        COOKIE_SECURE=False,
+        COOKIE_SAMESITE="None",
+        RATELIMIT_STORAGE_URI="redis://127.0.0.1:6379/0",
+    )
+    assert cfg.COOKIE_SECURE is True
+    assert cfg.COOKIE_SAMESITE == "None"

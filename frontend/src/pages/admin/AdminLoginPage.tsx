@@ -11,6 +11,7 @@ import {
   isBackendConfigured,
   loginCustomer,
   logoutCustomer,
+  verifyPersistedSession,
 } from '../../services'
 import { svcEase } from '../../styles/motion'
 import { validateEmail, validateLoginPassword } from '../../utils/authValidation'
@@ -92,7 +93,8 @@ export function AdminLoginPage() {
         return
       }
 
-      establishBackendSession(res.user)
+      const verifiedAdmin = await verifyPersistedSession()
+      establishBackendSession(verifiedAdmin)
       navigate(redirectTarget, { replace: true })
     } catch (err) {
       if (err instanceof ApiClientError) {
